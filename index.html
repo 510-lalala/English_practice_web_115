@@ -163,6 +163,7 @@ let position = 0;
 let mistakes = [];
 let answered = false;
 let reviewing = false;
+let audioContext;
 
 function shuffle(items) {
   const copy = [...items];
@@ -256,10 +257,7 @@ function render() {
   const options = [...quiz.querySelectorAll('.choice')];
   options.forEach((button, index) => {
     const choice = choices[index];
-    button.onclick = () => {
-      if (mode !== 'picture' && /^[a-z]+$/i.test(choice)) speakWord(choice);
-      grade(choice);
-    };
+    button.onclick = () => grade(choice, mode !== 'picture' && /^[a-z]+$/i.test(choice));
   });
   const form = quiz.querySelector('form');
   if (form) form.onsubmit = event => {
@@ -280,10 +278,15 @@ function render() {
     if (position < questions.length) quiz.querySelector('h2').focus();
   };
 
-  function grade(response) {
+  function grade(response, pronounce = false) {
     if (answered) return;
     answered = true;
     const correct = response.toLowerCase() === answer.toLowerCase();
+    if (response) {
+      const playSound = prepareAnswerSound(correct);
+      if (pronounce) speakWord(response, playSound);
+      else playSound();
+    }
     if (!correct) mistakes.push({ question, response });
     options.forEach((button, index) => {
       button.disabled = true;
@@ -304,23 +307,57 @@ function render() {
   }
 }
 
-function speakWord(word) {
+function prepareAnswerSound(correct) {
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return () => {};
+  const questionStatus = quiz.querySelector('.feedback');
+  let ready;
+  try {
+    audioContext ??= new AudioContext();
+    ready = audioContext.resume().then(() => true, () => false);
+  } catch {
+    return () => {};
+  }
+  return async () => {
+    if (!(await ready) || !questionStatus.isConnected) return;
+    const start = audioContext.currentTime + 0.01;
+    const notes = correct ? [523.25, 659.25, 783.99] : [349.23, 261.63];
+    notes.forEach((frequency, index) => {
+      const time = start + index * 0.075;
+      const tone = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      tone.type = 'sine';
+      tone.frequency.value = frequency;
+      volume.gain.setValueAtTime(0, time);
+      volume.gain.linearRampToValueAtTime(0.11, time + 0.012);
+      volume.gain.exponentialRampToValueAtTime(0.001, time + 0.13);
+      tone.connect(volume).connect(audioContext.destination);
+      tone.start(time);
+      tone.stop(time + 0.14);
+    });
+  };
+}
+
+function speakWord(word, onComplete = () => {}) {
   const feedback = quiz.querySelector('.audio-feedback');
   feedback.hidden = true;
   const speech = window.speechSynthesis;
   if (!speech || !window.SpeechSynthesisUtterance) {
     feedback.textContent = '這個瀏覽器無法播放英文發音。';
     feedback.hidden = false;
+    onComplete();
     return;
   }
   speech.cancel();
   const utterance = new SpeechSynthesisUtterance(word);
   utterance.lang = 'en-US';
   utterance.rate = 0.85;
+  utterance.onend = onComplete;
   utterance.onerror = event => {
     if (event.error === 'interrupted' || event.error === 'canceled') return;
     feedback.textContent = '目前無法播放英文發音。';
     feedback.hidden = false;
+    onComplete();
   };
   speech.speak(utterance);
 }
