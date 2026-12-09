@@ -120,6 +120,15 @@ const grammar = {
       ['The instructions were hard to follow. They were ___.', 'confusing', '指示讓人困惑，所以用 confusing。', 'confused', 'confuse'],
       ['Nina loves robots. She is ___ in robotics.', 'interested', 'be interested in 表示「對……感興趣」。', 'interesting', 'interest'],
       ['訂正畫線單字。\nThe soup smells <u>deliciously</u>.', 'delicious', 'smell 表示「聞起來」時，後面用形容詞。'],
+      ['Our new neighbor is a ___ person.', 'friendly', 'friendly 雖然以 -ly 結尾，卻是形容詞，可以修飾 person。', 'friend', 'kindly'],
+      ['The water in the pool is ___.', 'cold', 'be 動詞後面用形容詞 cold 描述水。', 'coldly', 'coldness'],
+      ['The singer became ___ after the show.', 'famous', 'become 後面用形容詞 famous。', 'famously', 'fame'],
+      ['After resting for a week, Eric got ___ again.', 'healthy', 'get 表示「變得」時，可接形容詞 healthy。', 'health', 'healthily'],
+      ['We walked all day, so we got ___. (tire)', 'tired', '我們感到累，用 tired。'],
+      ['Everyone cheered. The basketball game was ___. (excite)', 'exciting', '球賽讓人興奮，用 exciting。'],
+      ['訂正畫線單字。\nThe noise bothered us. We were <u>annoying</u>.', 'annoyed', '我們感到厭煩，用 annoyed 描述感受。'],
+      ['訂正畫線單字。\nThe <u>disappointed</u> news made us sad.', 'disappointing', '消息讓人失望，用 disappointing 描述消息。'],
+      ['訂正畫線單字。\nThe magic show was <u>amazed</u>.', 'amazing', '魔術表演讓人驚嘆，用 amazing。'],
     ],
   },
   future: {
@@ -158,6 +167,18 @@ const grammar = {
       ['Leo is good at ___. (run)', 'running', 'at 是介系詞，後面接動名詞 running。'],
       ['Thanks for ___ to my party.', 'coming', 'for 是介系詞，後面接動名詞。', 'to come', 'come'],
       ['訂正畫線部分。\nI’m afraid of <u>to swim</u> in the river.', 'swimming', 'of 是介系詞，後面接動名詞 swimming。'],
+      ['Nora enjoys ___ comics after dinner.', 'reading', 'enjoy 後面接動名詞。', 'to read', 'read'],
+      ['Ben learned ___ last summer.', 'to skate', '這裡表示學會做某事，用 learn + to + 原形動詞。', 'skating', 'skate'],
+      ['Please avoid ___ in the library.', 'shouting', 'avoid 後面接動名詞。', 'to shout', 'shout'],
+      ['My brother keeps ___ his keys. (forget)', 'forgetting', 'keep 後面接動名詞，forget 加 -ing 時要雙寫 t。'],
+      ['My hobby is ___.', 'painting', 'painting 在這裡是動名詞，作補語。', 'paint', 'to painting'],
+      ['Leo often thinks ___ his old classmates.', 'about', 'think about 表示「想到、想著」。', 'at', 'for'],
+      ['I’m sorry ___ making so much noise.', 'for', '用 sorry for + 動名詞，為做過的事道歉。', 'at', 'in'],
+      ['Mia was walking home. She stopped ___ a photo, then walked on.', 'to take', 'stop to do 表示停下原本的事，去做另一件事。', 'taking', 'take'],
+      ['The music ended, so the children stopped ___.', 'dancing', 'stop doing 表示停止正在做的事。', 'to dance', 'dance'],
+      ['訂正畫線部分。\nI dream of <u>become</u> a singer.', 'becoming', 'of 後面接動名詞，become 去掉字尾 e 再加 -ing。'],
+      ['訂正畫線單字。\nReading comic books <u>are</u> fun.', 'is', 'Reading comic books 是一項活動，整個動名詞片語作單數主詞。'],
+      ['訂正畫線部分。\nIt is exciting <u>ride</u> a roller coaster.', 'to ride', 'It is + 形容詞 + to + 原形動詞。'],
     ],
   },
 };
@@ -221,6 +242,14 @@ const readingQuestions = [
 ];
 
 const quiz = document.querySelector('#quiz');
+const confusableWords = [
+  ['calm', 'easygoing'],
+  ['proud', 'confident'],
+  ['adventurous', 'brave'],
+  ['greedy', 'selfish'],
+  ['nervous', 'impatient'],
+  ['annoying', 'unfriendly'],
+];
 const menu = document.querySelector('#modes');
 const meanings = new Map(vocabulary.map(([word, meaning]) => [word, meaning]));
 let mode = 'word';
@@ -263,8 +292,19 @@ function makeQuestions() {
   const words = scope === 'core' ? vocabulary.slice(0, 8) : scope === 'expand' ? vocabulary.slice(8) : vocabulary;
   return shuffle(words).map(([answer]) => ({
     answer,
-    distractors: mode === 'spelling' ? undefined : shuffle(words.map(([word]) => word).filter(word => word !== answer)).slice(0, 3),
+    distractors: mode === 'spelling' ? undefined : vocabularyDistractors(words, answer),
   }));
+}
+
+function vocabularyDistractors(words, answer) {
+  const choices = [answer];
+  for (const [word] of shuffle(words)) {
+    if (choices.includes(word)) continue;
+    if (confusableWords.some(pair => pair.includes(word) && pair.some(other => choices.includes(other)))) continue;
+    choices.push(word);
+    if (choices.length === 4) break;
+  }
+  return choices.slice(1);
 }
 
 function restart(newMode = mode, retry = null) {
