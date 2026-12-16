@@ -306,7 +306,7 @@ const outwardQuestions = [
 ].map(([prompt, answer, ...distractors]) => ({ prompt, answer, distractors, passage: outwardPassage }));
 const readingQuestions = [
   ...[
-    ['Emma rarely gets upset. She is usually ___.', 'calm', 'nervous', 'impatient'],
+    ['Emma rarely gets upset. She is usually ___.', 'calm', 'nervous', 'greedy'],
     ['Kai tells the truth, even when he makes a mistake. He is ___.', 'honest', 'annoying', 'selfish'],
     ['Lily spends a lot of time on her schoolwork. She is ___.', 'hardworking', 'silly', 'unfriendly'],
     ['Max just won a medal for his drawing. He is very ___ of his work.', 'proud', 'greedy', 'annoying'],
@@ -339,6 +339,8 @@ const confusableWords = [
   ['greedy', 'selfish'],
   ['nervous', 'impatient'],
   ['annoying', 'unfriendly'],
+  ['clean your room', 'pick up the toys'],
+  ['sweep the floor', 'mop the floor'],
 ];
 const menu = document.querySelector('#modes');
 const meanings = new Map([...vocabulary, ...chores].map(([word, meaning]) => [word, meaning]));
