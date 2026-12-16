@@ -95,6 +95,17 @@ const chores = [
   ['fold the laundry','摺衣服','folded','Fold the clean shirts and towels before putting them away.'],
 ];
 
+const choreVerbForms = [
+  ['sweep', 'swept', 'sweeped'], ['take', 'took', 'taked'],
+  ['do', 'did', 'doed'], ['feed', 'fed', 'feeded'],
+  ['mop', 'mopped', 'moped'], ['set', 'set', 'setted'],
+  ['water', 'watered', 'waterd'], ['wash', 'washed', 'washd'],
+  ['cut', 'cut', 'cutted'], ['pick', 'picked', 'pickd'],
+  ['vacuum', 'vacuumed', 'vacuumd'], ['weed', 'weeded', 'weedd'],
+  ['dust', 'dusted', 'dustt'], ['clean', 'cleaned', 'cleand'],
+  ['fold', 'folded', 'foldd'],
+];
+
 const laundry = [
   'A hundred years ago, doing laundry without electricity or running water took a lot of work. People washed clothes by rubbing them against a washboard in a tub.',
   'They turned the handle of a tool called a mangle. It squeezed water out of the wet clothes. Next, they hung the clothes on a clothesline to dry.',
@@ -192,6 +203,7 @@ const modes = {
   reading: ['閱讀與訂正', '根據句子的線索作答，或讀短文後選答案、訂正單字。'],
   outward: ['Outward Bound 閱讀', '讀課文重點，再選出最符合文意的答案。'],
   history: ['洗衣歷史閱讀', '讀短文，再選出最符合文意的答案。'],
+  verbForms: ['動詞三態', '選出正確的動詞三態，順序是「原形 → 過去式 → 過去分詞」。'],
 };
 
 const grammar = {
@@ -385,14 +397,24 @@ function bookBank() {
     ...outwardQuestions.map(q => ({...q, kind: 'outward'})),
     ...words.map(([answer, meaning]) => ({prompt:'哪個英文單字表示「'+meaning+'」？', answer, kind:'wordMeaning'}))];
   }
-  const contextual = chores.flatMap(([answer, , participle, clue]) => {
+  const contextual = chores.map(([answer, , participle]) => {
     const [verb] = answer.split(' ');
     const nounPhrase = answer.slice(verb.length + 1).replace(/^(out|up) /, '').replace('your room','her room');
-    return [
-      {prompt: clue + '\nWhich chore is it?', answer, kind:'wordMeaning'},
-      {prompt:'Mia has already ___ '+nounPhrase+'. ('+verb+(answer.startsWith('take out')?' out':answer.startsWith('pick up')?' up':'')+')',
-        answer:participle, kind:'sentence', rule:'has already 後面接過去分詞。'},
-    ];
+    return {prompt:'Mia has already ___ '+nounPhrase+'. ('+verb+(answer.startsWith('take out')?' out':answer.startsWith('pick up')?' up':'')+')',
+      answer:participle, kind:'sentence', rule:'has already 後面接過去分詞。'};
+  });
+  const verbForms = choreVerbForms.map(([verb, past, misspelling]) => {
+    const [phrase, , participle] = chores.find(([phrase]) => phrase.startsWith(verb+' '));
+    const pp = participle.split(' ')[0];
+    const trio = (second, third) => [verb, second, third].join(' → ');
+    return {
+      prompt: phrase + '\n選出 ' + verb + ' 的三態。',
+      answer: trio(past, pp),
+      distractors: past === pp ? [trio(past, misspelling), trio(misspelling, pp)]
+        : [trio(pp, past), trio(past, past)],
+      kind: 'verbForms',
+      rule: '過去式是 ' + past + '，have／has 後面用過去分詞 ' + pp + '。',
+    };
   });
   const dialogues = chores.slice(0, 12).map(([phrase, , participle], index) => {
     const subject = ['he','she','they'][index % 3];
@@ -404,7 +426,8 @@ function bookBank() {
       answer:index % 2 === 0 ? yes : no, distractors:[index % 2 === 0 ? no : yes], kind:'sentence',
       rule:'問句用 Have／Has + 主詞 + 過去分詞，already 表示已經，yet 可用於問句或否定句。'};
   });
-  return [...visual, ...contextual, ...dialogues, ...laundryQuestions];
+  const extraVerb = {prompt:'Before dinner, we set the table.\nWhich sentence uses the past participle of set?', answer:'We have set the table.', distractors:['We set the table every day.','We will set the table.'], kind:'verbForms', rule:'set 的三態都是 set。have set 裡的 set 是過去分詞。'};
+  return [...visual, ...contextual, ...dialogues, ...laundryQuestions, ...verbForms, extraVerb];
 }
 
 function makeQuestions() {
@@ -657,7 +680,7 @@ function showRoute(focus = false) {
   if (isQuiz) {
     for (const button of menu.children) {
       button.hidden = (book === 'u5' && ['reading','outward'].includes(button.dataset.mode)) ||
-        (book === 'u4' && button.dataset.mode === 'history');
+        (book === 'u4' && ['history','verbForms'].includes(button.dataset.mode));
     }
     restart(bookUnit ? 'mixed' : grammarKey);
   } else {
@@ -672,6 +695,7 @@ function showRoute(focus = false) {
 
 window.addEventListener('hashchange', () => showRoute(true));
 showRoute();
+
 </script>
 </body>
 </html>
